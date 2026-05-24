@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Portugal 🇵🇹 — Circuit 26 mai–1er juin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --sand: #f5efe6;
+    --terracotta: #c0604a;
+    --azul: #2a5f8f;
+    --gold: #d4a843;
+    --sage: #7a9e7e;
+    --dark: #1a1a2e;
+    --text: #2c2c2c;
+    --muted: #888;
+    --panel-bg: rgba(245,239,230,0.97);
+    --shadow: 0 -4px 30px rgba(0,0,0,0.15);
+  }
+
+  html, body { height: 100%; overflow: hidden; font-family: 'DM Sans', sans-serif; background: var(--dark); }
+  /* iOS Safari fix */
+  html { height: -webkit-fill-available; }
+  body { min-height: -webkit-fill-available; }
+
+  /* ── HEADER ── */
+  #header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: linear-gradient(135deg, var(--dark) 0%, #16213e 100%);
+    padding: 12px 16px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(212,168,67,0.3);
+  }
+  #header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; color: var(--gold); letter-spacing: 0.5px;
+    line-height: 1.1;
+  }
+  #header p { font-size: 10px; color: var(--muted); margin-top: 1px; letter-spacing: 1px; text-transform: uppercase; }
+  .flag { font-size: 24px; }
+
+  /* ── MAP ── */
+  #map {
+    position: fixed;
+    top: 62px; left: 0; right: 0;
+    bottom: 200px;
+    -webkit-overflow-scrolling: touch;
+    z-index: 1;
+  }
+
+  /* ── DAY FILTER TABS ── */
+  #day-tabs {
+    position: fixed; bottom: 200px; left: 0; right: 0; z-index: 900;
+    background: var(--dark);
+    padding: 8px 10px 6px;
+    display: flex; gap: 6px; overflow-x: auto;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    scrollbar-width: none;
+  }
+  #day-tabs::-webkit-scrollbar { display: none; }
+  .day-tab {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px; font-weight: 500;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #aaa;
+    background: rgba(255,255,255,0.06);
+    white-space: nowrap;
+  }
+  .day-tab.active { color: white; }
+  .day-tab[data-day="0"].active { background: rgba(180,180,180,0.2); border-color: #aaa; color: white; }
+  .day-tab[data-day="1"].active { background: rgba(42,95,143,0.4); border-color: #2a5f8f; }
+  .day-tab[data-day="2"].active { background: rgba(122,158,126,0.4); border-color: #7a9e7e; }
+  .day-tab[data-day="3"].active { background: rgba(192,96,74,0.4); border-color: #c0604a; }
+  .day-tab[data-day="4"].active { background: rgba(212,168,67,0.4); border-color: #d4a843; }
+  .day-tab[data-day="5"].active { background: rgba(140,90,180,0.4); border-color: #8c5ab4; }
+  .day-tab[data-day="6"].active { background: rgba(80,160,120,0.4); border-color: #50a078; }
+
+  /* ── BOTTOM PANEL ── */
+  #panel {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 800;
+    height: 192px;
+    background: var(--panel-bg);
+    border-radius: 18px 18px 0 0;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  #panel-handle {
+    width: 36px; height: 4px; background: #ccc; border-radius: 2px;
+    margin: 10px auto 0;
+  }
+  #panel-content {
+    padding: 10px 16px 20px;
+    height: calc(100% - 24px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  #panel-content::-webkit-scrollbar { display: none; }
+
+  .stop-card {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.07);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .stop-card:last-child { border-bottom: none; }
+  .stop-card:active { background: rgba(0,0,0,0.04); border-radius: 8px; }
+
+  .stop-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0; margin-top: 1px;
+  }
+  .stop-info { flex: 1; min-width: 0; }
+  .stop-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stop-name em { font-style: italic; font-family: 'Playfair Display', serif; }
+  .stop-meta { font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .stop-time { font-size: 10px; color: var(--muted); flex-shrink: 0; margin-top: 4px; }
+
+  .route-connector {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 0 4px 8px;
+  }
+  .route-connector-line {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    flex-shrink: 0; width: 28px;
+  }
+  .route-dot { width: 4px; height: 4px; border-radius: 50%; opacity: 0.5; }
+  .route-info {
+    flex: 1; background: rgba(0,0,0,0.04); border-radius: 8px;
+    padding: 5px 10px; border-left: 3px solid;
+  }
+  .route-road { font-size: 11px; font-weight: 500; color: var(--text); }
+  .route-desc { font-size: 10px; color: var(--muted); margin-top: 1px; line-height: 1.4; }
+
+  .day-header {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; color: var(--text);
+    padding: 6px 0 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .day-header .day-badge {
+    font-size: 10px; font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase; letter-spacing: 1px;
+    padding: 2px 8px; border-radius: 10px; color: white;
+  }
+
+  /* ── CUSTOM MARKERS ── */
+  .custom-marker {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; border: 2.5px solid white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    cursor: pointer;
+  }
+  .sleep-marker {
+    width: 34px; height: 34px;
+    border: 3px solid white;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+    position: relative;
+  }
+  .sleep-marker::after {
+    content: '🛏';
+    position: absolute;
+    bottom: -2px; right: -4px;
+    font-size: 10px;
+  }
+
+  /* ── POPUP ── */
+  .leaflet-popup-content-wrapper {
+    border-radius: 12px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2) !important;
+    border: none !important;
+    max-width: 260px;
+  }
+  .leaflet-popup-content { margin: 12px 14px !important; }
+  .popup-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; font-weight: 700; color: var(--text);
+    margin-bottom: 4px;
+  }
+  .popup-day { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+  .popup-note { font-size: 12px; color: #555; line-height: 1.5; }
+
+  /* Leaflet overrides */
+  .leaflet-control-zoom { border-radius: 10px !important; border: none !important; box-shadow: 0 2px 10px rgba(0,0,0,0.2) !important; }
+  .leaflet-control-zoom-in, .leaflet-control-zoom-out { border-radius: 8px !important; font-size: 18px !important; width: 36px !important; height: 36px !important; line-height: 36px !important; }
+  .leaflet-control-attribution { font-size: 9px !important; opacity: 0.6; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <h1>Circuit Portugal</h1>
+    <p>26 mai — 1<sup>er</sup> juin 2025</p>
+  </div>
+  <span class="flag">🇵🇹</span>
+</div>
+
+<div id="map"></div>
+
+<div id="day-tabs">
+  <div class="day-tab active" data-day="0">Tous</div>
+  <div class="day-tab" data-day="1">J1 · Arrábida</div>
+  <div class="day-tab" data-day="2">J2 · Côte Alentejo</div>
+  <div class="day-tab" data-day="3">J3 · Sagres</div>
+  <div class="day-tab" data-day="4">J4 · Algarve</div>
+  <div class="day-tab" data-day="5">J5 · Tavira</div>
+  <div class="day-tab" data-day="6">J6 · Retour</div>
+</div>
+
+<div id="panel">
+  <div id="panel-handle"></div>
+  <div id="panel-content"></div>
+</div>
+
+<script>
+const DAYS = [
+  {
+    day: 1,
+    label: 'Lisbonne → Arrábida → Alcácer do Sal',
+    date: 'Mardi 26 mai',
+    color: '#2a5f8f',
+    stops: [
+      { name: 'Aéroport de Lisbonne', emoji: '✈️', lat: 38.7788, lng: -9.132, time: '7h30', sleep: false, note: 'Prise de la voiture. Prendre la N10 vers Sesimbra — éviter l\'autoroute.',
+        routeTo: { road: 'N10 → Sesimbra → EN379-1', desc: 'Route côtière vers Sesimbra, puis montée sur la crête de l\'Arrábida. Vues sur l\'Atlantique.' } },
+      { name: 'Parc Naturel de l\'Arrábida', emoji: '🏖', lat: 38.4694, lng: -9.0643, time: '9h30', sleep: false, note: 'Falaises calcaires et eaux turquoise. Prendre la route de crête (Estrada de Portinho da Arrábida) — vue spectaculaire.',
+        routeTo: { road: 'EN253 → Setúbal → N5', desc: 'Descente vers Setúbal, longer l\'estuaire du Sado en direction d\'Alcácer.' } },
+      { name: 'Alcácer do Sal', emoji: '🏰', lat: 38.3706, lng: -8.5062, time: '14h', sleep: true, note: 'Château maure sur colline dominant le fleuve Sado. Très authentique, très abordable. 1ère nuit.' },
+    ]
+  },
+  {
+    day: 2,
+    label: 'Alcácer → Côte Alentejo → Milfontes',
+    date: 'Mercredi 27 mai',
+    color: '#7a9e7e',
+    stops: [
+      { name: 'Comporta', emoji: '🌾', lat: 38.3589, lng: -8.7828, time: '9h30', sleep: false, note: 'Dunes de sable blanc et rizières. En matinée c\'est encore calme.',
+        routeTo: { road: 'N261 — Route côtière de l\'Alentejo', desc: 'Route mythique longeant la côte sauvage : plages désertes, dunes, falaises. Presque aucun touriste.' } },
+      { name: 'Vila Nova de Milfontes', emoji: '⚓', lat: 37.724, lng: -8.7818, time: '13h', sleep: true, note: 'Charmant village de pêcheurs à l\'embouchure de la Mira. Bien moins cher que l\'Algarve. 2ème nuit.',
+        routeTo: { road: 'N393 → Zambujeira', desc: 'Court détour vers le sud pour rejoindre Zambujeira do Mar et ses falaises avant le coucher du soleil.' } },
+      { name: 'Zambujeira do Mar', emoji: '🌊', lat: 37.5254, lng: -8.7882, time: '16h30', sleep: false, note: 'Falaises spectaculaires surplombant une plage sauvage. Apéro avec vue sur l\'Atlantique.' },
+    ]
+  },
+  {
+    day: 3,
+    label: 'Milfontes → Sagres → Burgau / Lagos',
+    date: 'Jeudi 28 mai',
+    color: '#c0604a',
+    stops: [
+      { name: 'Cabo de São Vicente', emoji: '⛰', lat: 37.0233, lng: -8.9944, time: '10h30', sleep: false, note: 'Le coin SW de l\'Europe. Falaises vertigineuses, phare iconique. Moment fort du voyage.',
+        routeTo: { road: 'N268 → N125', desc: 'Longer la côte de Sagres vers l\'est. Arrêt possible à la forteresse de Sagres avant de remonter vers Burgau.' } },
+      { name: 'Burgau', emoji: '🎣', lat: 37.0744, lng: -8.775, time: '13h', sleep: true, note: 'Petit village de pêcheurs préservé, moins touristique et moins cher que Lagos. 3ème nuit.',
+        routeTo: { road: 'N125 → Ponta da Piedade', desc: 'Court trajet côtier vers Lagos. Descendre à pied au belvédère de Ponta da Piedade.' } },
+      { name: 'Lagos — Ponta da Piedade', emoji: '🌅', lat: 37.076, lng: -8.7929, time: '15h', sleep: false, note: 'Formations rocheuses parmi les plus belles de l\'Algarve. Vieille ville coloniale à visiter.' },
+    ]
+  },
+  {
+    day: 4,
+    label: 'Burgau → Ferragudo → Silves',
+    date: 'Vendredi 29 mai',
+    color: '#d4a843',
+    stops: [
+      { name: 'Ferragudo', emoji: '🎣', lat: 37.1126, lng: -8.5118, time: '9h', sleep: false, note: 'Village de pêcheurs face à Portimão — infiniment plus authentique. Château, port, poisson frais.',
+        routeTo: { road: 'N125 → EN124-1 Carvoeiro', desc: 'Éviter Portimão centre. Prendre la route côtière secondaire vers Carvoeiro par Lagoa.' } },
+      { name: 'Carvoeiro', emoji: '🪸', lat: 37.0971, lng: -8.471, time: '10h30', sleep: false, note: 'Grottes marines d\'Algar Seco et falaises dorées. Sentier côtier.',
+        routeTo: { road: 'N266 → Serra de Monchique', desc: 'Route en lacets à travers la forêt de chênes-lièges et eucalyptus. L\'une des plus belles montées du Portugal.' } },
+      { name: 'Serra de Monchique', emoji: '🌲', lat: 37.319, lng: -8.5524, time: '13h', sleep: false, note: 'Montagne boisée — eucalyptus, châtaigniers. Miradouro de Fóia pour vue sur toute l\'Algarve.',
+        routeTo: { road: 'N266 → N124 → Silves', desc: 'Descente vers la vallée de l\'Arade. Vue sur les orangeraies et le château de Silves au loin.' } },
+      { name: 'Silves', emoji: '🏰', lat: 37.1873, lng: -8.4395, time: '16h', sleep: true, note: 'Ancienne capitale des Maures. Château rouge imposant, cathédrale médiévale. Très peu touristique. 4ème nuit.' },
+    ]
+  },
+  {
+    day: 5,
+    label: 'Silves → Faro → Cacela Velha → Tavira',
+    date: 'Samedi 30 mai',
+    color: '#8c5ab4',
+    stops: [
+      { name: 'Faro — Vieille ville', emoji: '🕌', lat: 37.0194, lng: -7.9322, time: '9h30', sleep: false, note: 'Vieille ville insulaire entourée de remparts. Cathédrale, musée, Largo da Sé.',
+        routeTo: { road: 'N125 — Éviter l\'A22', desc: 'Route nationale panoramique vers l\'est : villages blancs, orangeraies, petit peuple de l\'Algarve.' } },
+      { name: 'Cacela Velha', emoji: '🔍', lat: 37.1573, lng: -7.5463, time: '13h30', sleep: false, note: 'Pépite secrète : minuscule village fortifié sur falaise surplombant la lagune. Quasi inconnu des touristes.',
+        routeTo: { road: 'N125 → Tavira', desc: 'Derniers kilomètres de l\'Algarve oriental. Tavira s\'annonce avec ses clochers et ses toits en pyramide.' } },
+      { name: 'Tavira', emoji: '🌉', lat: 37.1336, lng: -7.643, time: '15h30', sleep: true, note: 'Probablement la plus belle ville de l\'Algarve. Ponts romains, toits en pyramide, terrasses. 5ème nuit.' },
+    ]
+  },
+  {
+    day: 6,
+    label: 'Tavira → Mértola → Évora → Lisbonne',
+    date: 'Dimanche 31 mai – Lundi 1er juin',
+    color: '#50a078',
+    stops: [
+      { name: 'Mértola', emoji: '⚔️', lat: 37.6415, lng: -7.6607, time: '9h30', sleep: false, note: 'Ville médiévale perchée sur le Guadiana. Mosquée-église unique au Portugal. Quasi aucun touriste. Pépite absolue.',
+        routeTo: { road: 'N122 → IP2 → N2', desc: 'Remonter la vallée du Guadiana vers le nord. Paysage d\'Alentejo intérieur : plaines, liège, silence. La N2 est la "route nationale mythique" du Portugal.' } },
+      { name: 'Évora', emoji: '🏛', lat: 38.5714, lng: -7.9135, time: '13h', sleep: false, note: 'Site UNESCO. Temple romain, Capela dos Ossos, remparts. Déjeuner dans la vieille ville.',
+        routeTo: { road: 'N114 → Lisbonne (ou A6)', desc: 'N114 scénique traversant les plaines de l\'Alentejo central. Compter ~2h30 vs 1h45 par l\'autoroute.' } },
+      { name: 'Aéroport de Lisbonne', emoji: '✈️', lat: 38.7788, lng: -9.132, time: '18h', sleep: false, note: 'Retour de la voiture. ~1h45 depuis Évora. Circuit terminé!' },
+    ]
+  }
+];
+
+// ── MAP INIT ──
+const map = L.map('map', {
+  center: [37.9, -8.5],
+  zoom: 7,
+  zoomControl: true
+});
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  subdomains: 'abcd',
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+}).addTo(map);
+
+// Force redraw — fixes iOS Safari viewport calculation issues
+setTimeout(() => map.invalidateSize(), 300);
+window.addEventListener('load', () => setTimeout(() => map.invalidateSize(), 500));
+
+// ── MARKERS & POLYLINES ──
+const layerGroups = {};
+const allMarkers = [];
+
+async function fetchRoute(stops, color, group) {
+  const coords = stops.map(s => `${s.lng},${s.lat}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.routes && data.routes[0]) {
+      const geojson = data.routes[0].geometry;
+      L.geoJSON(geojson, {
+        style: { color, weight: 4, opacity: 0.8, lineJoin: 'round', lineCap: 'round' }
+      }).addTo(group);
+    }
+  } catch (e) {
+    // Fallback to straight dashed line if offline
+    const latlngs = stops.map(s => [s.lat, s.lng]);
+    L.polyline(latlngs, { color, weight: 3, opacity: 0.7, dashArray: '8,6' }).addTo(group);
+  }
+}
+
+DAYS.forEach(d => {
+  const group = L.layerGroup().addTo(map);
+  layerGroups[d.day] = group;
+
+  // Fetch real road route
+  fetchRoute(d.stops, d.color, group);
+
+  d.stops.forEach((stop, idx) => {
+    const isSleep = stop.sleep;
+    const size = isSleep ? 36 : 28;
+
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="
+        width:${size}px; height:${size}px; border-radius:50%;
+        background:${d.color}; border:${isSleep ? '3px' : '2.5px'} solid white;
+        box-shadow:0 2px 10px rgba(0,0,0,0.35);
+        display:flex; align-items:center; justify-content:center;
+        font-size:${isSleep ? '15px' : '12px'};
+        position:relative;
+      ">${stop.emoji}${isSleep ? '<span style="position:absolute;bottom:-2px;right:-4px;font-size:10px">🛏</span>' : ''}</div>`,
+      iconSize: [size, size],
+      iconAnchor: [size/2, size/2]
+    });
+
+    const marker = L.marker([stop.lat, stop.lng], { icon })
+      .addTo(group)
+      .bindPopup(`
+        <div class="popup-day">Jour ${d.day} — ${d.date}</div>
+        <div class="popup-title">${stop.emoji} ${stop.name}</div>
+        <div class="popup-note">${stop.note}</div>
+      `, { maxWidth: 260, className: '' });
+
+    allMarkers.push({ marker, day: d.day, stop });
+  });
+});
+
+// ── PANEL RENDER ──
+function renderPanel(activeDay) {
+  const content = document.getElementById('panel-content');
+  content.innerHTML = '';
+
+  const daysToShow = activeDay === 0 ? DAYS : DAYS.filter(d => d.day === activeDay);
+
+  daysToShow.forEach(d => {
+    const header = document.createElement('div');
+    header.className = 'day-header';
+    header.innerHTML = `<span class="day-badge" style="background:${d.color}">J${d.day}</span>${d.label}`;
+    content.appendChild(header);
+
+    d.stops.forEach((stop, idx) => {
+      // Stop card
+      const card = document.createElement('div');
+      card.className = 'stop-card';
+      card.innerHTML = `
+        <div class="stop-dot" style="background:${d.color}20; border:2px solid ${d.color}">${stop.emoji}</div>
+        <div class="stop-info">
+          <div class="stop-name">${stop.name}${stop.sleep ? ' <em>— nuit</em>' : ''}</div>
+          <div class="stop-meta">${stop.note.substring(0,70)}${stop.note.length > 70 ? '…' : ''}</div>
+        </div>
+        <div class="stop-time">${stop.time}</div>
+      `;
+      card.addEventListener('click', () => {
+        map.setView([stop.lat, stop.lng], 13, { animate: true });
+      });
+      content.appendChild(card);
+
+      // Route connector after stop (if not last)
+      if (stop.routeTo) {
+        const connector = document.createElement('div');
+        connector.className = 'route-connector';
+        connector.innerHTML = `
+          <div class="route-connector-line">
+            <div class="route-dot" style="background:${d.color}"></div>
+            <div class="route-dot" style="background:${d.color}"></div>
+            <div class="route-dot" style="background:${d.color}"></div>
+          </div>
+          <div class="route-info" style="border-color:${d.color}">
+            <div class="route-road">🛣 ${stop.routeTo.road}</div>
+            <div class="route-desc">${stop.routeTo.desc}</div>
+          </div>
+        `;
+        content.appendChild(connector);
+      }
+    });
+  });
+}
+
+// ── DAY FILTER ──
+let activeDay = 0;
+
+function setActiveDay(day) {
+  activeDay = day;
+  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.day-tab[data-day="${day}"]`).classList.add('active');
+
+  Object.entries(layerGroups).forEach(([d, group]) => {
+    if (day === 0 || parseInt(d) === day) {
+      if (!map.hasLayer(group)) map.addLayer(group);
+    } else {
+      if (map.hasLayer(group)) map.removeLayer(group);
+    }
+  });
+
+  renderPanel(day);
+
+  if (day !== 0) {
+    const dayData = DAYS.find(d => d.day === day);
+    const lats = dayData.stops.map(s => s.lat);
+    const lngs = dayData.stops.map(s => s.lng);
+    const bounds = L.latLngBounds(
+      [Math.min(...lats) - 0.1, Math.min(...lngs) - 0.1],
+      [Math.max(...lats) + 0.1, Math.max(...lngs) + 0.1]
+    );
+    map.fitBounds(bounds, { padding: [20, 20], animate: true });
+  } else {
+    map.setView([37.9, -8.5], 7, { animate: true });
+  }
+}
+
+document.querySelectorAll('.day-tab').forEach(tab => {
+  tab.addEventListener('click', () => setActiveDay(parseInt(tab.dataset.day)));
+});
+
+renderPanel(0);
+</script>
+</body>
+</html>
