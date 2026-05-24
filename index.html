@@ -83,6 +83,7 @@
   .day-tab[data-day="4"].active { background: rgba(212,168,67,0.4); border-color: #d4a843; }
   .day-tab[data-day="5"].active { background: rgba(140,90,180,0.4); border-color: #8c5ab4; }
   .day-tab[data-day="6"].active { background: rgba(80,160,120,0.4); border-color: #50a078; }
+  .day-tab[data-day="7"].active { background: rgba(192,96,74,0.4); border-color: #c0604a; }
 
   /* ── BOTTOM PANEL ── */
   #panel {
@@ -202,7 +203,7 @@
 <div id="header">
   <div>
     <h1>Circuit Portugal</h1>
-    <p>26 mai — 1<sup>er</sup> juin 2025</p>
+    <p>26 mai — 1<sup>er</sup> juin 2026</p>
   </div>
   <span class="flag">🇵🇹</span>
 </div>
@@ -216,7 +217,8 @@
   <div class="day-tab" data-day="3">J3 · Sagres</div>
   <div class="day-tab" data-day="4">J4 · Algarve</div>
   <div class="day-tab" data-day="5">J5 · Tavira</div>
-  <div class="day-tab" data-day="6">J6 · Retour</div>
+  <div class="day-tab" data-day="6">J6 · Alentejo</div>
+  <div class="day-tab" data-day="7">J7 · Cascais</div>
 </div>
 
 <div id="panel">
@@ -295,15 +297,28 @@ const DAYS = [
   },
   {
     day: 6,
-    label: 'Tavira → Mértola → Évora → Lisbonne',
-    date: 'Dimanche 31 mai – Lundi 1er juin',
+    label: 'Tavira → Mértola → Évora → Région Lisbonne',
+    date: 'Dimanche 31 mai',
     color: '#50a078',
     stops: [
       { name: 'Mértola', emoji: '⚔️', lat: 37.6415, lng: -7.6607, time: '9h30', sleep: false, note: 'Ville médiévale perchée sur le Guadiana. Mosquée-église unique au Portugal. Quasi aucun touriste. Pépite absolue.',
         routeTo: { road: 'N122 → IP2 → N2', desc: 'Remonter la vallée du Guadiana vers le nord. Paysage d\'Alentejo intérieur : plaines, liège, silence. La N2 est la "route nationale mythique" du Portugal.' } },
       { name: 'Évora', emoji: '🏛', lat: 38.5714, lng: -7.9135, time: '13h', sleep: false, note: 'Site UNESCO. Temple romain, Capela dos Ossos, remparts. Déjeuner dans la vieille ville.',
-        routeTo: { road: 'N114 → Lisbonne (ou A6)', desc: 'N114 scénique traversant les plaines de l\'Alentejo central. Compter ~2h30 vs 1h45 par l\'autoroute.' } },
-      { name: 'Aéroport de Lisbonne', emoji: '✈️', lat: 38.7788, lng: -9.132, time: '18h', sleep: false, note: 'Retour de la voiture. ~1h45 depuis Évora. Circuit terminé!' },
+        routeTo: { road: 'N114 → Setúbal (ou A6)', desc: 'N114 scénique traversant les plaines de l\'Alentejo. Nuit dans la région de Setúbal — idéal pour attaquer Cascais le lendemain matin.' } },
+      { name: 'Setúbal — Nuit 6', emoji: '🌙', lat: 38.5244, lng: -8.8882, time: '18h', sleep: true, note: 'Nuit dans la région de Setúbal ou Palmela. Positionné parfaitement pour Cascais le lendemain matin via l\'A2/Ponte 25 de Abril. 6ème nuit.' },
+    ]
+  },
+  {
+    day: 7,
+    label: 'Cascais → Retour voiture → Lisbonne',
+    date: 'Lundi 1er juin',
+    color: '#c0604a',
+    stops: [
+      { name: 'Cascais', emoji: '🌊', lat: 38.6979, lng: -9.4215, time: '9h', sleep: false, note: 'Lundi matin = ville calme, avant les bus de touristes de Lisbonne. Bord de mer, Boca do Inferno, vieille ville. Arrêt favori de la fille!',
+        routeTo: { road: 'N6 — Estrada Marginal', desc: 'La route côtière Cascais → Lisbonne longe l\'estuaire du Tage. Une des plus belles entrées dans Lisbonne. Prendre vers Belém et la Tour.' } },
+      { name: 'Belém — Torre & Pastéis', emoji: '🏯', lat: 38.6969, lng: -9.2159, time: '12h', sleep: false, note: 'Arrêt Belém en chemin — Tour de Belém, Mosteiro dos Jerónimos, et les fameux pastéis de Belém (queue inévitable mais ça vaut le détour).',
+        routeTo: { road: 'N6 → Centre Lisbonne', desc: 'Longer le Tage jusqu\'à l\'aéroport. Remettre la voiture, puis profiter de Lisbonne à pied le reste de la journée.' } },
+      { name: 'Aéroport de Lisbonne — Retour voiture', emoji: '✈️', lat: 38.7788, lng: -9.132, time: '15h', sleep: false, note: 'Retour de la voiture. Aucune contrainte d\'horaire — nuit à Lisbonne. Profitez du Bairro Alto ou de l\'Alfama en soirée!' },
     ]
   }
 ];
